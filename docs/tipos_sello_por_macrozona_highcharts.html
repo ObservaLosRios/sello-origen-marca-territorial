@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang='es'>
+<head>
+  <meta charset='utf-8' />
+  <title>Tipos de sello por macrozona - Highcharts</title>
+  <script src='https://code.highcharts.com/highcharts.js'></script>
+  <script src='https://code.highcharts.com/modules/networkgraph.js'></script>
+</head>
+<body>
+  <div id='container' style='width: 95%; height: 720px; margin: 0 auto'></div>
+  <script>
+    const rootNode = "Sellos de Origen";
+    const data = [["Sellos de Origen", "Austral", 1], ["Sellos de Origen", "Centro", 19], ["Sellos de Origen", "Insular", 5], ["Sellos de Origen", "Norte Chico", 2], ["Sellos de Origen", "Norte Grande", 5], ["Sellos de Origen", "Sur", 15], ["Austral", "Marca de Certificación (Austral)", 1], ["Centro", "Denominación de Origen (Centro)", 7], ["Centro", "Indicación Geográfica (Centro)", 4], ["Centro", "Marca Colectiva (Centro)", 5], ["Centro", "Marca de Certificación (Centro)", 3], ["Insular", "Indicación Geográfica (Insular)", 3], ["Insular", "Marca de Certificación (Insular)", 2], ["Norte Chico", "Denominación de Origen (Norte Chico)", 1], ["Norte Chico", "Marca de Certificación (Norte Chico)", 1], ["Norte Grande", "Indicación Geográfica (Norte Grande)", 4], ["Norte Grande", "Marca Colectiva (Norte Grande)", 1], ["Sur", "Denominación de Origen (Sur)", 5], ["Sur", "Indicación Geográfica (Sur)", 4], ["Sur", "Marca Colectiva (Sur)", 5], ["Sur", "Marca de Certificación (Sur)", 1]];
+
+    function lockLeafDragging(chart) {
+        const series = chart.series[0];
+        if (!series) {
+            return;
+        }
+        series.points.forEach(point => {
+            const isLeaf = !point.linksFrom || point.linksFrom.length === 0;
+            if (isLeaf && point.graphic && !point.graphic.element.dataset.locked) {
+                ['mousedown', 'touchstart'].forEach(evt => {
+                    Highcharts.addEvent(point.graphic.element, evt, function (event) {
+                        event.stopPropagation();
+                    });
+                });
+                point.graphic.element.dataset.locked = 'true';
+            }
+        });
+    }
+
+    Highcharts.addEvent(
+        Highcharts.Series,
+        'afterSetOptions',
+        function (e) {
+            const colors = Highcharts.getOptions().colors;
+            const nodes = {};
+            let i = 0;
+
+            if (Highcharts.seriesTypes.networkgraph && this instanceof Highcharts.seriesTypes.networkgraph && e.options.id === 'sellos-tree') {
+                e.options.data.forEach(function (link) {
+                    const from = Array.isArray(link) ? link[0] : link.from;
+                    const to = Array.isArray(link) ? link[1] : link.to;
+
+                    if (from === rootNode) {
+                        nodes[rootNode] = {
+                            id: rootNode,
+                            marker: { radius: 24 }
+                        };
+                        nodes[to] = {
+                            id: to,
+                            marker: { radius: 12 },
+                            color: colors[i++ % colors.length]
+                        };
+                    } else if (nodes[from] && nodes[from].color) {
+                        nodes[to] = {
+                            id: to,
+                            color: nodes[from].color
+                        };
+                    }
+                });
+
+                e.options.nodes = Object.keys(nodes).map(function (id) {
+                    return nodes[id];
+                });
+            }
+        }
+    );
+
+    Highcharts.chart('container', {
+        chart: {
+            type: 'networkgraph',
+            height: 720,
+            events: {
+                load: function () {
+                    lockLeafDragging(this);
+                },
+                render: function () {
+                    lockLeafDragging(this);
+                }
+            }
+        },
+        credits: {
+            enabled: false
+        },
+        title: {
+            text: 'Relación de tipos de sello por macrozona',
+            align: 'left'
+        },
+        subtitle: {
+            text: 'Cada nodo hijo indica cuántos registros de un tipo pertenecen a una macrozona',
+            align: 'left'
+        },
+        plotOptions: {
+            networkgraph: {
+                keys: ['from', 'to', 'weight'],
+                layoutAlgorithm: {
+                    enableSimulation: true,
+                    friction: -0.9,
+                    gravitationalConstant:
+                        document.getElementById('container').scrollWidth < 500
+                            ? 0.2
+                            : 0.06
+                }
+            }
+        },
+        tooltip: {
+            useHTML: true,
+            formatter: function () {
+                if (this.point.from === rootNode) {
+                    return 'Macrozona: <b>' + this.point.to + '</b><br>' +
+                           'Cantidad total: <b>' + this.point.weight + '</b>';
+                }
+                const tipo = this.point.to.includes(' (') ? this.point.to.split(' (')[0] : this.point.to;
+                return 'Macrozona: <b>' + this.point.from + '</b><br>' +
+                       'Tipo de sello: <b>' + tipo + '</b><br>' +
+                       'Cantidad de sellos: <b>' + this.point.weight + '</b>';
+            }
+        },
+        series: [{
+            accessibility: { enabled: false },
+            dataLabels: {
+                enabled: true,
+                linkFormat: '',
+                allowOverlap: true,
+                style: { fontSize: '0.82em', fontWeight: 'normal' }
+            },
+            id: 'sellos-tree',
+            data: data
+        }]
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang='es'>
+<head>
+  <meta charset='utf-8' />
+  <title>Sellos por región y macrozona - Highcharts</title>
+  <script src='https://code.highcharts.com/highcharts.js'></script>
+</head>
+<body>
+  <div id='container' style='width: 95%; height: 700px; margin: 0 auto'></div>
+  <script>
+    const categories = ["Metropolitana", "Araucanía", "Arica y Parinacota", "O'Higgins", "Valparaíso", "Juan Fernández", "Maule", "Atacama", "Bío Bío", "Los Lagos", "Los Ríos", "Rapa Nui", "Ñuble", "Aysén", "Tarapaca"];
+    const series = [{"name": "Austral", "data": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]}, {"name": "Centro", "data": [8, 0, 0, 4, 4, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0]}, {"name": "Insular", "data": [0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 2, 0, 0, 0]}, {"name": "Norte Chico", "data": [0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0]}, {"name": "Norte Grande", "data": [0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]}, {"name": "Sur", "data": [0, 7, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 2, 0, 0]}];
+    Highcharts.chart('container', {
+        chart: { type: 'column' },
+        title: { text: 'Sellos por región y macrozona' },
+        xAxis: { categories, title: { text: 'Región' } },
+        yAxis: { min: 0, title: { text: 'Cantidad de sellos' } },
+        credits: { enabled: false },
+        plotOptions: {
+            column: {
+                stacking: 'normal',
+                borderRadius: '25%'
+            }
+        },
+        tooltip: {
+          shared: false,
+          useHTML: true,
+          formatter: function () {
+            return `Macrozona: <b>${this.series.name}</b><br>` +
+                 `Cantidad de sellos: <b>${this.y}</b><br>` +
+                 `Región: <b>${this.category}</b>`;
+          }
+        },
+        series
+    });
+  </script>
+</body>
+</html>
